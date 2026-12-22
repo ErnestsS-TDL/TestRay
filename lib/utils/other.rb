@@ -31,7 +31,7 @@ def expand_testray_vars(value_s, cmd_cache = nil)
     cli_var = "$AND_CLI_" + value_s.split("$AND_CLI_")[1].split("$")[0] + "$"
     var_name = value_s.split("$AND_CLI_")[1].split("$")[0]
     # ParallelCases threads use their own case's main role, as they share ENV
-    env_value = var_name == "MAINROLE" && Thread.current != Thread.main && Thread.current[:testray_mainrole] || ENV[var_name]
+    env_value = var_name == "MAINROLE" && Thread.current[:testray_parallel_case] && Thread.current[:testray_mainrole] || ENV[var_name]
     begin
       value_s.gsub!(cli_var, env_value)
     rescue => e

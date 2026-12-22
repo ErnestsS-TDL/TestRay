@@ -1,5 +1,7 @@
 # Module describing the handling of control flow 'Type' values in test cases
 module ControlFlowTypes
+  SYNC_FILE_LOCK = Mutex.new
+
   # execute a case
   def case_handler(action, _case)
     run(convert_value(action["Value"]), get_parent_params(action))
@@ -21,6 +23,7 @@ module ControlFlowTypes
     # a new thread doesn't see this thread's main role
     main_role = Thread.current[:testray_mainrole]
     case_thread = Thread.new do
+      Thread.current[:testray_parallel_case] = true
       Thread.current[:testray_mainrole] = main_role
       run(case_name, get_parent_params(action))
       log_info("Finished parallel-enabled case #{case_name}")
@@ -54,11 +57,21 @@ module ControlFlowTypes
       return
     else
       log_info("Sync: Creating sync file...")
-      File.open("sync.txt", "wb") { |f| f.write value }
+      # ParallelCases threads can write at the same time
+      SYNC_FILE_LOCK.synchronize do
+        File.open("sync.txt", "wb") { |f| f.write value }
+        $last_sync_value = value.to_s
+      end
       # the writer removes it on exit, also after an abort, so a later run can't match a stale value
-      $sync_file_cleanup ||= at_exit { File.delete("sync.txt") rescue SystemCallError }
+      $sync_file_cleanup ||= at_exit { delete_own_sync_file }
     end
     log_info("Sync: Synced step with value: #{value}")
+  end
+
+  # keeps a value that another testray process wrote later
+  def delete_own_sync_file
+    File.delete("sync.txt") if File.binread("sync.txt") == $last_sync_value.b
+  rescue SystemCallError
   end
 
   # synchronize any asynchronous/parallel cases

@@ -186,8 +186,11 @@ class CaseRunner
   def start_parallel_actions(actions)
     threads = []
     Thread.report_on_exception = false
+    parallel_case, main_role = Thread.current[:testray_parallel_case], Thread.current[:testray_mainrole]
     actions.each do |role, role_actions|
       thread = Thread.new do
+        Thread.current[:testray_parallel_case] = parallel_case
+        Thread.current[:testray_mainrole] = main_role
         role_actions.each do |action|
           single_action_exe(action, role)
         end

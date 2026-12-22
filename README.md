@@ -26,7 +26,8 @@ Most tests run as before, but these fixes can change what an existing test does:
 
 - **`$AND_CLI_MAINROLE$` in `ParallelCases` cases** is the main role of the case it runs in. Before, these cases shared one value, so it could be another running case's role. A value the test sets for `MAINROLE` itself (e.g. with `set_env_var`) is now only used outside `ParallelCases` cases.
 - **`FailCase` runs for more errors.** Some steps that used to crash with a Ruby error (e.g. an element with `Index` not found, a missing `ScrollTarget`, a `contain` assert on a var that isn't set) now fail with a clear error. `FailCase` runs for these too, and with `ContinueOnFail` the case goes on.
-- **`sync.txt`** is deleted when the `testray` command that wrote it ends, so a later run can't match a sync value left by an earlier one. If separate `testray` processes sync through it, the waiting process must read the value before the writing process ends.
+- **More actions are skipped instead of failing.** With `NoRaise` and a missing element, or with a `Condition` that isn't met (and has no `Raise`), `tap_by_coord`, `swipe_up`, `swipe_down`, `swipe_on_element`, `swipe_elements` (when set inside `Element1`/`Element2`), `set_attribute`, `remove_attribute`, `submit`, `scroll_to` and `click_js` are now skipped, like `click`. Before, they failed the case. An `If_Case` that relied on such a failure now runs its `Do_Case`.
+- **`sync.txt`** is deleted when the `testray` command that wrote it ends (unless another one has overwritten it since), so a later run can't match a sync value left by an earlier one. If separate `testray` processes sync through it, the waiting process must read the value before the writing process ends.
 
 See [Upgrading to TestRay 1.3.0](#upgrade) for dependency versions and the other fixes.
 
@@ -1197,7 +1198,7 @@ Without `Value`, waits for the cases started in the background by `ParallelCases
 
     - Type: sync
 
-With `Value`, it synchronizes parallel steps through a `sync.txt` file in the working directory. Without `Time` it writes `Value` to the file; with `Time` it waits up to `Time` seconds for a line equal to `Value`. A timeout only logs a warning. The file is deleted when the `testray` command that wrote it ends.
+With `Value`, it synchronizes parallel steps through a `sync.txt` file in the working directory. Without `Time` it writes `Value` to the file; with `Time` it waits up to `Time` seconds for a line equal to `Value`. A timeout only logs a warning. The file is deleted when the `testray` command that wrote it ends, unless another one has overwritten it since.
 
     - Type: sync
       Value: user1_ready
